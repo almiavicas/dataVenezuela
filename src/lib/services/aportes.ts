@@ -122,7 +122,7 @@ export async function createAportesBulk(
   const sourceById = new Map<string, string>();
   const sourceBySlug = new Map<string, string>();
 
-  const sourceQueryPromises: Promise<void>[] = [];
+  const sourceQueryPromises: PromiseLike<void>[] = [];
 
   if (uniqueSourceIds.length > 0) {
     sourceQueryPromises.push(
