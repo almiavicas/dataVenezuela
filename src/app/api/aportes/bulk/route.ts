@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       scraperId: partner.scraperId,
     });
     const allErrors = [...parseErrors, ...result.errors];
-    const status = result.sent === 0 && allErrors.length > 0 ? 422 : 200;
+    const status = result.sent === 0 && result.duplicates === 0 && allErrors.length > 0 ? 422 : 200;
     return Response.json({ ...result, errors: allErrors }, { status });
   } catch (e) {
     if (e instanceof SourceOwnershipError) return jsonError(e.message, 403);

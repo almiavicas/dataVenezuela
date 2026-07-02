@@ -84,7 +84,7 @@ export type AporteInput = z.infer<typeof aporteInputSchema>;
 // Valida solo la estructura externa; cada ítem se valida individualmente en el handler.
 // ---------------------------------------------------------------------------
 export const aportesBulkBodySchema = z.object({
-  aportes: z.array(z.unknown()).min(1).max(500),
+  aportes: z.array(z.unknown()).min(0).max(500),
 });
 
 // ---------------------------------------------------------------------------

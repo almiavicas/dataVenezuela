@@ -122,24 +122,22 @@ export async function createAportesBulk(
   const sourceById = new Map<string, string>();
   const sourceBySlug = new Map<string, string>();
 
-  const sourceQueryPromises: Promise<void>[] = [];
+  const sourceQueryPromises: PromiseLike<void>[] = [];
 
   if (uniqueSourceIds.length > 0) {
     sourceQueryPromises.push(
-      Promise.resolve(
-        supabase
-          .from("sources")
-          .select("id, slug")
-          .eq("owner_id", scraperId)
-          .in("id", uniqueSourceIds)
-          .then(({ data, error }) => {
-            if (error) throw new Error(`Source lookup failed: ${error.message}`);
-            for (const src of data ?? []) {
-              sourceById.set(src.id, src.id);
-              if (src.slug) sourceBySlug.set(src.slug, src.id);
-            }
-          }),
-      ),
+      supabase
+        .from("sources")
+        .select("id, slug")
+        .eq("owner_id", scraperId)
+        .in("id", uniqueSourceIds)
+        .then(({ data, error }) => {
+          if (error) throw new Error(`Source lookup failed: ${error.message}`);
+          for (const src of data ?? []) {
+            sourceById.set(src.id, src.id);
+            if (src.slug) sourceBySlug.set(src.slug, src.id);
+          }
+        }),
     );
   }
 

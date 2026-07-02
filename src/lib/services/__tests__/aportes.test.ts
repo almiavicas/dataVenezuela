@@ -144,14 +144,15 @@ function selectBuilder(data: unknown): FromHandler {
   return b;
 }
 
-function insertBuilder(
+function upsertBuilder(
   error: { code?: string; message: string } | null,
   captured: { rows?: unknown },
 ): FromHandler {
   return {
-    insert: (rows: unknown) => {
+    upsert: (rows: unknown[]) => {
       captured.rows = rows;
-      return Promise.resolve({ error });
+      const data = error ? null : rows.map(() => ({ id: "mock-id" }));
+      return { select: () => Promise.resolve({ data, error }) };
     },
   };
 }
@@ -179,7 +180,7 @@ describe("createAportesBulk", () => {
       makeSupabaseBulk([
         selectBuilder([SRC]),            // sources por id
         selectBuilder([]),               // dedup check (ninguno existe)
-        insertBuilder(null, captured),   // batch insert
+        upsertBuilder(null, captured),   // batch insert
       ]) as never,
     );
 
@@ -202,7 +203,7 @@ describe("createAportesBulk", () => {
       makeSupabaseBulk([
         selectBuilder([SRC]),
         selectBuilder([{ external_id: "ext-1" }]), // ext-1 ya existe
-        insertBuilder(null, captured),
+        upsertBuilder(null, captured),
       ]) as never,
     );
 
@@ -242,7 +243,7 @@ describe("createAportesBulk", () => {
       makeSupabaseBulk([
         selectBuilder([SRC]),          // sources
         // NO hay dedup check porque no hay externalIds
-        insertBuilder(null, captured), // batch insert directo
+        upsertBuilder(null, captured), // batch insert directo
       ]) as never,
     );
 
@@ -277,8 +278,10 @@ describe("createAportesBulk", () => {
         selectBuilder([]),  // dedup check: nada existe aún
         // batch insert falla
         {
-          insert: () =>
-            Promise.resolve({ error: { code: "23505", message: "unique violation" } }),
+          upsert: () => ({
+            select: () =>
+              Promise.resolve({ data: null, error: { code: "23505", message: "unique violation" } }),
+          }),
         },
         retryBuilder,  // retry ítem 1
         retryBuilder,  // retry ítem 2
