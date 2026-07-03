@@ -16,12 +16,36 @@
 -- y con aportes que no vienen del pipeline de ingest (e.g., enviados por scrapers
 -- personales sin trust_tier definido).
 
-alter table public.aportes
-  add column trust_tier      smallint
-                               check (trust_tier in (1, 2, 3, 4)),
-  add column fetched_at      timestamptz,
-  add column confidence_score numeric(4, 3)
-                               check (confidence_score >= 0 and confidence_score <= 1);
+do $$ begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'aportes' and column_name = 'trust_tier'
+  ) then
+    alter table public.aportes
+      add column trust_tier smallint check (trust_tier in (1, 2, 3, 4));
+  end if;
+end $$;
+
+do $$ begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'aportes' and column_name = 'fetched_at'
+  ) then
+    alter table public.aportes
+      add column fetched_at timestamptz;
+  end if;
+end $$;
+
+do $$ begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'aportes' and column_name = 'confidence_score'
+  ) then
+    alter table public.aportes
+      add column confidence_score numeric(4, 3)
+                                   check (confidence_score >= 0 and confidence_score <= 1);
+  end if;
+end $$;
 
 comment on column public.aportes.trust_tier is
   '1=A oficial · 2=B verificado · 3=C comunitario · 4=D anónimo; menor = mayor confianza';
@@ -31,6 +55,6 @@ comment on column public.aportes.confidence_score is
   'Score de confianza del parser/normalizador (0.000–1.000); mayor = más confiable en el desempate';
 
 -- Índice para el winner-selection: GROUP BY block_keys, ORDER BY trust_tier, fetched_at DESC, confidence_score DESC.
-create index aportes_winner_selection_idx
+create index if not exists aportes_winner_selection_idx
   on public.aportes (entity_type, trust_tier, fetched_at desc, confidence_score desc)
   where consolidated_at is null;
