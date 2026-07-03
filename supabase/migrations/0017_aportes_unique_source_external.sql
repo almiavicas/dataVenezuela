@@ -23,7 +23,7 @@
 --   POST /rest/v1/aportes?on_conflict=source_id,external_id
 --   con Prefer: resolution=merge-duplicates
 
-create unique index aportes_source_external_uniq
+create unique index if not exists aportes_source_external_uniq
   on public.aportes (source_id, external_id);
 
 comment on index public.aportes_source_external_uniq is
