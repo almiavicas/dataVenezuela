@@ -13,7 +13,10 @@
 -- y sin policy, un rol NOBYPASSRLS ve deny-by-default aunque tenga el GRANT, así que
 -- se crean las policies mínimas aquí.
 
-create role scraper_ingest nologin noinherit nobypassrls;
+do $$ begin
+  create role scraper_ingest nologin noinherit nobypassrls;
+exception when duplicate_object then null;
+end $$;
 grant scraper_ingest to authenticator;
 
 grant usage on schema public to scraper_ingest;
@@ -22,6 +25,7 @@ grant usage on schema public to scraper_ingest;
 -- La policy de 0002 (sources_select_owner_or_admin) es TO authenticated y depende de
 -- auth.uid(), que un JWT de máquina no tiene; se crea una policy propia.
 grant select on public.sources to scraper_ingest;
+drop policy if exists sources_ingest_select on public.sources;
 create policy sources_ingest_select on public.sources
   for select to scraper_ingest using (true);
 
@@ -29,19 +33,25 @@ create policy sources_ingest_select on public.sources
 -- select (PostgREST necesita leer la fila existente para resolver el conflict).
 -- Update solo para filas aún no consolidadas: blast-radius acotado a staging.
 grant insert, update, select on public.aportes to scraper_ingest;
+drop policy if exists aportes_ingest_insert on public.aportes;
 create policy aportes_ingest_insert on public.aportes
   for insert to scraper_ingest with check (true);
+drop policy if exists aportes_ingest_update on public.aportes;
 create policy aportes_ingest_update on public.aportes
   for update to scraper_ingest using (consolidated_at is null) with check (true);
+drop policy if exists aportes_ingest_select on public.aportes;
 create policy aportes_ingest_select on public.aportes
   for select to scraper_ingest using (true);
 
 -- source_watermarks: insert (primera vez) + update (avanzar marca) +
 -- select (leer la marca actual antes de cada corrida).
 grant insert, update, select on public.source_watermarks to scraper_ingest;
+drop policy if exists watermarks_ingest_insert on public.source_watermarks;
 create policy watermarks_ingest_insert on public.source_watermarks
   for insert to scraper_ingest with check (true);
+drop policy if exists watermarks_ingest_update on public.source_watermarks;
 create policy watermarks_ingest_update on public.source_watermarks
   for update to scraper_ingest using (true) with check (true);
+drop policy if exists watermarks_ingest_select on public.source_watermarks;
 create policy watermarks_ingest_select on public.source_watermarks
   for select to scraper_ingest using (true);
